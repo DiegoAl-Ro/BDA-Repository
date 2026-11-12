@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+INFLUX_HOST_URL="http://localhost:8086/api/v2/write?bucket=trafico_raw&precision=ns"
+
+DEVICES=("router1" "router2")
+
+rand() {
+  python3 - "$@" <<'PY'
+import random, sys
+low, high = float(sys.argv[1]), float(sys.argv[2])
+print(f"{random.uniform(low, high):.2f}")
+PY
+}
+
+while true; do
+  TS=$(date +%s%N)
+
+  for DEVICE in "${DEVICES[@]}"; do
+    TRAFFIC_IN=$(rand 50 200)
+    TRAFFIC_OUT=$(rand 40 180)
+    LATENCY=$(rand 5 50)
+
+    curl -s -X POST "$INFLUX_HOST_URL" \
+      --header "Content-Type: text/plain; charset=utf-8" \
+      --data-binary "traffic,device=${DEVICE} traffic_in=${TRAFFIC_IN},traffic_out=${TRAFFIC_OUT},latency=${LATENCY} ${TS}"
+  done
+
+  echo "Enviados datos de ${#DEVICES[@]} routers a $(date '+%H:%M:%S')"
+  sleep 1
+done
